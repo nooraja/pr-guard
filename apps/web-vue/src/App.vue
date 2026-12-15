@@ -11,6 +11,7 @@ import {
 
 const activeTab = ref<'reviews' | 'rules'>('reviews')
 const sseConnected = ref(false)
+const demoMode = ref(api.isDemoMode())
 const loading = ref(false)
 const submitting = ref(false)
 const errorMsg = ref('')
@@ -64,6 +65,7 @@ async function refreshAll() {
     metrics.value = m
     reviews.value = revRes.items || []
     rules.value = rulesRes.items || []
+    demoMode.value = api.isDemoMode()
 
     if (selectedReview.value) {
       selectedReview.value = await api.getReview(selectedReview.value.id)
@@ -95,8 +97,13 @@ async function submitReview() {
         : { title: formTitle.value, diff: formDiff.value }
 
     const created = await api.createReview(payload)
-    reviews.value = [created, ...reviews.value]
-    selectedReview.value = created
+    if (api.isDemoMode()) {
+      await refreshAll()
+      selectedReview.value = created
+    } else {
+      reviews.value = [created, ...reviews.value]
+      selectedReview.value = created
+    }
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'Submission failed'
   } finally {
@@ -164,8 +171,8 @@ onUnmounted(() => {
       </div>
       <div class="topbar-actions">
         <span class="pill">
-          <span class="dot" :class="{ live: sseConnected }"></span>
-          {{ sseConnected ? 'Live SSE Connected' : 'API Offline / Reconnecting' }}
+          <span class="dot" :class="{ live: sseConnected || demoMode }"></span>
+          {{ sseConnected ? 'Live SSE Connected' : demoMode ? 'Interactive Demo Mode' : 'Connecting...' }}
         </span>
         <button class="btn" :disabled="loading" @click="refreshAll">
           {{ loading ? 'Refreshing...' : 'Refresh' }}
