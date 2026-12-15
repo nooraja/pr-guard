@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: prguard-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-prguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+      POSTGRES_DB: ${POSTGRES_DB:-prguard}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-prguard} -d ${POSTGRES_DB:-prguard}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: prguard-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  agent-py:
+    build:
+      context: ./services/agent-py
+    container_name: prguard-agent-py
+    env_file:
+      - .env
+    environment:
+      AGENT_PY_PORT: 8000
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  core-go:
+    build:
+      context: ./services/core-go
+    container_name: prguard-core-go
+    env_file:
+      - .env
+    environment:
+      CORE_GO_PORT: 8080
+      DATABASE_URL: postgres://${POSTGRES_USER:-prguard}:${POSTGRES_PASSWORD:-change_me_local_only}@postgres:5432/${POSTGRES_DB:-prguard}?sslmode=disable
+      REDIS_ADDR: redis:6379
+      AGENT_PY_URL: http://agent-py:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      agent-py:
+        condition: service_started
+
+  web-vue:
+    build:
+      context: ./apps/web-vue
+    container_name: prguard-web-vue
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080
+    ports:
+      - "5173:5173"
+    depends_on:
+      - core-go
+
+volumes:
+  pgdata:
+  redisdata:

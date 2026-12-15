@@ -1,0 +1,75 @@
+name: CI & Security Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  core-go:
+    name: Go Test, Vet & Gosec
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/core-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/core-go/go.mod
+      - name: Go Vet
+        run: go vet ./...
+      - name: Go Test (with race detector)
+        run: go test -race -v ./...
+      - name: Gosec Security Scan
+        uses: securego/gosec@master
+        with:
+          args: ./services/core-go/...
+
+  agent-py:
+    name: Python Lint, Test & Bandit
+    runs-on: ubuntu-latest
+    if: hashFiles('services/agent-py/requirements.txt') != ''
+    defaults:
+      run:
+        working-directory: services/agent-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt pytest ruff bandit
+      - run: ruff check .
+      - run: bandit -r app -ll
+      - run: pytest -v
+
+  web-vue:
+    name: Vue Build & Audit
+    runs-on: ubuntu-latest
+    if: hashFiles('apps/web-vue/package.json') != ''
+    defaults:
+      run:
+        working-directory: apps/web-vue
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build
