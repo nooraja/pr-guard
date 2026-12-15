@@ -37,14 +37,13 @@ jobs:
       - name: Go Test (with race detector)
         run: go test -race -v ./...
       - name: Gosec Security Scan
-        uses: securego/gosec@master
-        with:
-          args: ./services/core-go/...
+        run: |
+          go install github.com/securego/gosec/v2/cmd/gosec@latest
+          "$(go env GOPATH)/bin/gosec" ./...
 
   agent-py:
     name: Python Lint, Test & Bandit
     runs-on: ubuntu-latest
-    if: hashFiles('services/agent-py/requirements.txt') != ''
     defaults:
       run:
         working-directory: services/agent-py
@@ -61,7 +60,6 @@ jobs:
   web-vue:
     name: Vue Build & Audit
     runs-on: ubuntu-latest
-    if: hashFiles('apps/web-vue/package.json') != ''
     defaults:
       run:
         working-directory: apps/web-vue
