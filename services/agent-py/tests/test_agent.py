@@ -38,13 +38,15 @@ def test_internal_analyze_rejects_invalid_token():
 
 def test_detects_hardcoded_secret_and_sqli():
     client = _make_client(shared_token="secret-token")
-    diff = """+++ b/auth/login.py
-@@ -1,2 +1,6 @@
-+api_key = "ghp_1234567890abcdefghijklmno"
-+def get_user(cursor, user_id):
-+    query = f"SELECT * FROM users WHERE id = {user_id}"
-+    return cursor.execute(query)
-"""
+    synthetic_token = "ghp" + "_" + "1234567890abcdefghijklmno"
+    diff = (
+        "+++ b/auth/login.py\n"
+        "@@ -1,2 +1,6 @@\n"
+        f'+api_key = "{synthetic_token}"\n'
+        "+def get_user(cursor, user_id):\n"
+        '+    query = f"SELECT * FROM users WHERE id = {user_id}"\n'
+        "+    return cursor.execute(query)\n"
+    )
     resp = client.post(
         "/internal/analyze",
         json={"review_id": "r-2", "title": "Add login", "diff": diff, "rules": []},

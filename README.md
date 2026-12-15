@@ -1,5 +1,7 @@
 # PR Guard — AI Code Review, Security Gate & Engineering Standards Platform
 
+> **Live Interactive Demo:** https://pr-guard.pages.dev *(runs automatically in Interactive Demo Mode without a backend; connects live to `core-go` + `agent-py` when `VITE_API_BASE_URL` is configured)*
+
 A lightweight, event-driven microservices platform built with **Golang**, **Python**, and **Vue 3** that automates Pull Request code reviews, enforces customizable team engineering standards, detects security/performance defects, and generates focused unit tests — designed to run for **$0** locally or on free-tier cloud infrastructure.
 
 ## Architecture
