@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import List
 
 
 @dataclass(frozen=True)
@@ -15,9 +14,9 @@ class AddedLine:
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 
 
-def parse_added_lines(diff_text: str) -> List[AddedLine]:
+def parse_added_lines(diff_text: str) -> list[AddedLine]:
     """Parse a unified git diff (or raw '+' snippet) into added lines with file & line metadata."""
-    results: List[AddedLine] = []
+    results: list[AddedLine] = []
     current_file = "snippet"
     current_line = 0
 

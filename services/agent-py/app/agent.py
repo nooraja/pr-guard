@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import List, Set, Tuple
 
 from app.diff_parser import parse_added_lines
 from app.llm_providers import LLMProvider, MockLLMProvider
@@ -62,9 +61,9 @@ class PRReviewAgent:
         )
 
 
-def _merge_findings(static_findings: List[ReviewFinding], raw_llm_findings: object) -> List[ReviewFinding]:
-    merged: List[ReviewFinding] = list(static_findings)
-    seen: Set[Tuple[str, str, int]] = {(f.rule_code, f.file_path, f.line_number) for f in merged}
+def _merge_findings(static_findings: list[ReviewFinding], raw_llm_findings: object) -> list[ReviewFinding]:
+    merged: list[ReviewFinding] = list(static_findings)
+    seen: set[tuple[str, str, int]] = {(f.rule_code, f.file_path, f.line_number) for f in merged}
 
     if not isinstance(raw_llm_findings, list):
         return merged
@@ -105,10 +104,10 @@ def _merge_findings(static_findings: List[ReviewFinding], raw_llm_findings: obje
     return merged
 
 
-def _normalize_tests(raw_tests: object) -> List[SuggestedTest]:
+def _normalize_tests(raw_tests: object) -> list[SuggestedTest]:
     if not isinstance(raw_tests, list):
         return []
-    out: List[SuggestedTest] = []
+    out: list[SuggestedTest] = []
     for item in raw_tests[:3]:
         if not isinstance(item, dict):
             continue
@@ -127,6 +126,6 @@ def _normalize_tests(raw_tests: object) -> List[SuggestedTest]:
     return out
 
 
-def _compute_quality_score(findings: List[ReviewFinding]) -> int:
+def _compute_quality_score(findings: list[ReviewFinding]) -> int:
     penalty = sum(_SEVERITY_PENALTY.get(f.severity, 5) for f in findings)
     return max(0, min(100, 100 - penalty))

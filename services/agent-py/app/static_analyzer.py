@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from typing import List, Set
 
 from app.diff_parser import AddedLine
 from app.schemas import EngineeringRule, ReviewFinding
@@ -36,16 +35,16 @@ _HTTP_NO_TIMEOUT_RE = re.compile(r"""\b(requests\.(get|post|put|delete)\(|http\.
 
 
 def run_static_analysis(
-    added_lines: List[AddedLine],
-    rules: List[EngineeringRule],
-) -> List[ReviewFinding]:
+    added_lines: list[AddedLine],
+    rules: list[EngineeringRule],
+) -> list[ReviewFinding]:
     """Run deterministic security, performance, and reliability checks on added diff lines."""
-    enabled_codes: Set[str] = {r.code.upper() for r in rules if r.enabled} if rules else set()
+    enabled_codes: set[str] = {r.code.upper() for r in rules if r.enabled} if rules else set()
 
     def is_enabled(code: str) -> bool:
         return not enabled_codes or code in enabled_codes
 
-    findings: List[ReviewFinding] = []
+    findings: list[ReviewFinding] = []
     in_loop_depth = 0
 
     for item in added_lines:

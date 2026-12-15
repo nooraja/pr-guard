@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import List
 from pydantic import BaseModel, Field
 
 
@@ -19,7 +18,7 @@ class AnalyzeRequest(BaseModel):
     repo_full_name: str = ""
     title: str = "Untitled PR"
     diff: str = Field(..., max_length=300_000)
-    rules: List[EngineeringRule] = Field(default_factory=list)
+    rules: list[EngineeringRule] = Field(default_factory=list)
 
 
 class ReviewFinding(BaseModel):
@@ -42,5 +41,5 @@ class SuggestedTest(BaseModel):
 class AnalyzeResponse(BaseModel):
     quality_score: int = Field(..., ge=0, le=100)
     summary: str
-    findings: List[ReviewFinding] = Field(default_factory=list)
-    suggested_tests: List[SuggestedTest] = Field(default_factory=list)
+    findings: list[ReviewFinding] = Field(default_factory=list)
+    suggested_tests: list[SuggestedTest] = Field(default_factory=list)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List
+from typing import Any
 
 import httpx
 
@@ -20,10 +20,10 @@ class LLMProvider(ABC):
         self,
         title: str,
         diff: str,
-        added_lines: List[AddedLine],
-        rules: List[EngineeringRule],
-        static_findings: List[ReviewFinding],
-    ) -> Dict[str, Any]:
+        added_lines: list[AddedLine],
+        rules: list[EngineeringRule],
+        static_findings: list[ReviewFinding],
+    ) -> dict[str, Any]:
         """Return dict with keys: summary (str), findings (list), suggested_tests (list)."""
 
 
@@ -36,10 +36,10 @@ class MockLLMProvider(LLMProvider):
         self,
         title: str,
         diff: str,
-        added_lines: List[AddedLine],
-        rules: List[EngineeringRule],
-        static_findings: List[ReviewFinding],
-    ) -> Dict[str, Any]:
+        added_lines: list[AddedLine],
+        rules: list[EngineeringRule],
+        static_findings: list[ReviewFinding],
+    ) -> dict[str, Any]:
         files = sorted({line.file_path for line in added_lines})
         lang = _detect_language(files, diff)
 
@@ -86,10 +86,10 @@ class GeminiProvider(LLMProvider):
         self,
         title: str,
         diff: str,
-        added_lines: List[AddedLine],
-        rules: List[EngineeringRule],
-        static_findings: List[ReviewFinding],
-    ) -> Dict[str, Any]:
+        added_lines: list[AddedLine],
+        rules: list[EngineeringRule],
+        static_findings: list[ReviewFinding],
+    ) -> dict[str, Any]:
         prompt = _build_review_prompt(title, diff, rules, static_findings)
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
@@ -119,10 +119,10 @@ class GroqProvider(LLMProvider):
         self,
         title: str,
         diff: str,
-        added_lines: List[AddedLine],
-        rules: List[EngineeringRule],
-        static_findings: List[ReviewFinding],
-    ) -> Dict[str, Any]:
+        added_lines: list[AddedLine],
+        rules: list[EngineeringRule],
+        static_findings: list[ReviewFinding],
+    ) -> dict[str, Any]:
         prompt = _build_review_prompt(title, diff, rules, static_findings)
         payload = {
             "model": "llama-3.3-70b-versatile",
@@ -154,10 +154,10 @@ class OllamaProvider(LLMProvider):
         self,
         title: str,
         diff: str,
-        added_lines: List[AddedLine],
-        rules: List[EngineeringRule],
-        static_findings: List[ReviewFinding],
-    ) -> Dict[str, Any]:
+        added_lines: list[AddedLine],
+        rules: list[EngineeringRule],
+        static_findings: list[ReviewFinding],
+    ) -> dict[str, Any]:
         prompt = _build_review_prompt(title, diff, rules, static_findings)
         payload = {
             "model": self.model,
@@ -184,8 +184,8 @@ def build_provider(settings: Settings) -> LLMProvider:
 def _build_review_prompt(
     title: str,
     diff: str,
-    rules: List[EngineeringRule],
-    static_findings: List[ReviewFinding],
+    rules: list[EngineeringRule],
+    static_findings: list[ReviewFinding],
 ) -> str:
     rules_text = "\n".join(f"- [{r.code}] ({r.severity}/{r.category}) {r.title}: {r.description}" for r in rules if r.enabled)
     static_text = "\n".join(f"- {f.rule_code} at {f.file_path}:{f.line_number}: {f.message}" for f in static_findings) or "None"
@@ -203,7 +203,7 @@ def _build_review_prompt(
     )
 
 
-def _parse_json_object(raw: str) -> Dict[str, Any]:
+def _parse_json_object(raw: str) -> dict[str, Any]:
     cleaned = raw.strip()
     fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, re.DOTALL)
     if fence:
@@ -212,7 +212,7 @@ def _parse_json_object(raw: str) -> Dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def _detect_language(files: List[str], diff: str) -> str:
+def _detect_language(files: list[str], diff: str) -> str:
     joined = " ".join(files).lower()
     if ".go" in joined or "func " in diff:
         return "go"
@@ -226,8 +226,8 @@ def _detect_language(files: List[str], diff: str) -> str:
 def _generate_deterministic_tests(
     title: str,
     lang: str,
-    findings: List[ReviewFinding],
-) -> List[SuggestedTest]:
+    findings: list[ReviewFinding],
+) -> list[SuggestedTest]:
     has_security = any(f.category == "security" for f in findings)
     if lang == "go":
         return [

@@ -27,9 +27,10 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         req: AnalyzeRequest,
         x_agent_token: Optional[str] = Header(default=None),
     ) -> AnalyzeResponse:
-        if cfg.agent_shared_token:
-            if not x_agent_token or not hmac.compare_digest(x_agent_token, cfg.agent_shared_token):
-                raise HTTPException(status_code=401, detail="unauthorized internal token")
+        if cfg.agent_shared_token and (
+            not x_agent_token or not hmac.compare_digest(x_agent_token, cfg.agent_shared_token)
+        ):
+            raise HTTPException(status_code=401, detail="unauthorized internal token")
         return await agent.analyze(req)
 
     return app
